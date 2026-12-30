@@ -1,0 +1,33 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:fetch:booking",
+    "params": {
+      "bookingID": "GNLDMX5JU83UH8SXE8BN"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000022"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000022",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595931077,
+          "response": 1798595932281,
+          "process": 1204,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["Unexpected answer from the supplier, HTTP 500"]
+      },
+      "trainError": {
+        "errorCode": "INTERNAL_ERROR",
+        "message": "Unexpected answer from the supplier, HTTP 500",
+        "bookingID": "GNLDMX5JU83UH8SXE8BN",
+        "httpStatus": 500
+      }
+    }
+  }
+}

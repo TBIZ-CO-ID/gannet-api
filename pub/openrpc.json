@@ -873,7 +873,7 @@
     {
       "name": "train:fetch:booking",
       "summary": "Get booking details",
-      "description": "Returns the current state of a booking, with the outcome of its last issue in `issue`. This is also how a lost response of any other train method is recovered. While `issue.status` is 'pending' or 'manual', `orderStatus` does not tell whether a ticket was issued. `issue` comes only with a successful read, and a read that fails says nothing about the ticket. After a `train:issue`, if the read still fails one hour after `holdUntil`, stop polling and contact support with the `bookingID`. Do not refund your customer, and do not repeat `train:issue` to find out the status: after 'rejected' it starts a new attempt, which can issue a ticket.",
+      "description": "Returns the current state of a booking, with the outcome of its last issue in `issue`. This is also how a lost response of any other train method is recovered. While `issue.status` is 'pending' or 'manual', `orderStatus` does not tell whether a ticket was issued. `issue` comes only with a successful read: a read that fails answers ERROR with `trainError`, without `trainDetailResponse` and so without `issue`, whatever the state of the issue is. It does not tell whether a ticket was issued and it changes nothing: read again later. An issued ticket stays readable: when the supplier cannot be read and `issue.status` is 'issued', the answer is OK from the server's own record, marked with `answeredFrom` 'record' (see `TrainBooking`). After a `train:issue`, if the read still fails one hour after `holdUntil`, stop polling and contact support with the `bookingID`. Do not refund your customer, and do not repeat `train:issue` to find out the status: after 'rejected' it starts a new attempt, which can issue a ticket.",
       "tags": [
         {
           "name": "train"
@@ -1022,7 +1022,7 @@
     {
       "name": "train:cancel",
       "summary": "Cancel a hold",
-      "description": "Cancels an unpaid hold. An issued ticket cannot be cancelled with this method. While the last issue of the booking is 'pending' or 'manual' (`issue.status` in `train:fetch:booking`) the request is refused and nothing is cancelled: `TRAIN-ISSUE-IN-PROGRESS` or `TRAIN-ISSUE-MANUAL`, with outcome 'rejected'. Such a hold has to stay, because the ticket can still appear on it. The other way round, while a cancel is under way, `train:issue` for the same booking is refused with `TRAIN-CANCEL-IN-PROGRESS`.",
+      "description": "Cancels an unpaid hold. An issued ticket cannot be cancelled with this method: once the last issue of the booking is 'issued', the request is refused with `TRAIN-ALREADY-ISSUED` (outcome 'rejected') and nothing is cancelled, whatever `orderStatus` reads, also for a ticket that our staff confirmed. While the last issue of the booking is 'pending' or 'manual' (`issue.status` in `train:fetch:booking`) the request is refused and nothing is cancelled: `TRAIN-ISSUE-IN-PROGRESS` or `TRAIN-ISSUE-MANUAL`, with outcome 'rejected'. Such a hold has to stay, because the ticket can still appear on it. The other way round, while a cancel is under way, `train:issue` for the same booking is refused with `TRAIN-CANCEL-IN-PROGRESS`.",
       "tags": [
         {
           "name": "train"
@@ -3452,7 +3452,7 @@
           },
           "identityNumber": {
             "type": ["string", "null"],
-            "description": "Absent in `trainIssueResponse`"
+            "description": "Absent in `trainIssueResponse`, and in a `trainDetailResponse` with `answeredFrom` 'record'"
           },
           "seat": {
             "oneOf": [
@@ -3529,7 +3529,7 @@
       },
       "TrainPrice": {
         "type": "object",
-        "description": "Price of the whole booking. The selling price is fixed by the first response that carries a price and does not change afterwards. `currency`, `basicFare` and `additionalFee` can be absent in the `trainIssueResponse` of a ticket that our staff confirmed (`issue.confirmedBy` 'staff').",
+        "description": "Price of the whole booking. The selling price is fixed by the first response that carries a price and does not change afterwards. `currency`, `basicFare` and `additionalFee` can be absent for a ticket that our staff confirmed (`issue.confirmedBy` 'staff'): in its `trainIssueResponse`, and in a `trainDetailResponse` with `answeredFrom` 'record'.",
         "properties": {
           "currency": {
             "$ref": "#/components/schemas/CurrencyCode"
@@ -3591,7 +3591,7 @@
       },
       "TrainOrderStatus": {
         "type": "string",
-        "description": "Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string. After an issue whose outcome is not known, 'hold', 'canceled' and 'expired' do not prove that no ticket was issued: go by `issue.status`."
+        "description": "Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string. In a `trainDetailResponse` with `answeredFrom` 'record' it is 'issued' and comes from the server's record, not from the supplier. After an issue whose outcome is not known, 'hold', 'canceled' and 'expired' do not prove that no ticket was issued: go by `issue.status`."
       },
       "TrainIssueStatus": {
         "type": "object",
@@ -3599,7 +3599,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "'pending': outcome not known yet, read again later; becomes 'issued', 'rejected' (through 'refunding') or, after about 6 hours at most, 'manual'. 'issued': ticket issued; with `confirmedBy` 'staff' our staff confirmed it after 'manual'. 'refunding': certainly not issued, the deposit is still being credited; becomes 'rejected' or 'manual'. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, without a time limit; the deposit is not credited before that, and it becomes 'issued' or 'rejected' later. While it is 'pending' or 'manual', `train:cancel` is refused.",
+            "description": "'pending': outcome not known yet, read again later; becomes 'issued', 'rejected' (through 'refunding') or, after about 6 hours at most, 'manual'. 'issued': ticket issued; with `confirmedBy` 'staff' our staff confirmed it after 'manual'. 'refunding': certainly not issued, the deposit is still being credited; becomes 'rejected' or 'manual'. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, without a time limit; the deposit is not credited before that, and it becomes 'issued' or 'rejected' later. While it is 'pending' or 'manual', and once it is 'issued', `train:cancel` is refused.",
             "enum": ["pending", "issued", "refunding", "rejected", "manual"]
           },
           "amount": {
@@ -3628,7 +3628,7 @@
       },
       "TrainBooking": {
         "type": "object",
-        "description": "Train booking (used for book, fetch:booking, seat:change, cancel, and an issued `train:issue`). For a ticket that our staff confirmed (`issue.confirmedBy` 'staff'), `trainIssueResponse` is the booking as the server stored it, with `orderStatus` 'issued' and the `kaiBookingCode` that our staff read: it was not read again from the supplier after the payment, and `supplierCode`, `bookingCode`, `journey` and `paxes` are absent when the supplier could not be read at the time of that confirmation",
+        "description": "Train booking (used for book, fetch:booking, seat:change, cancel, and an issued `train:issue`). For a ticket that our staff confirmed (`issue.confirmedBy` 'staff'), `trainIssueResponse` is the booking as the server stored it, with `orderStatus` 'issued' and the `kaiBookingCode` that our staff read: it was not read again from the supplier after the payment, and `supplierCode`, `bookingCode`, `journey` and `paxes` are absent when the supplier could not be read at the time of that confirmation. A `trainDetailResponse` with `answeredFrom` 'record' is the booking as the server stored it too: what a repeated `train:issue` answers, with `issue` added",
         "properties": {
           "bookingID": {
             "type": "string",
@@ -3690,6 +3690,11 @@
                 "type": "null"
               }
             ]
+          },
+          "answeredFrom": {
+            "type": "string",
+            "description": "Only in `trainDetailResponse`, and only when the supplier could not be read while `issue.status` is 'issued': the booking is then answered from the server's own record, with `orderStatus` 'issued', and nothing in it was read from the supplier now. Absent in every answer that was read from the supplier",
+            "enum": ["record"]
           }
         },
         "required": ["bookingID", "clientReference", "agentCode", "orderId", "orderStatus", "price", "priceChanged"]
