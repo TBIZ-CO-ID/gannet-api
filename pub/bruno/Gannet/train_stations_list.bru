@@ -1,0 +1,23 @@
+meta {
+  name: train_stations_list
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{JSONRPC_URL}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "train:stations:list",
+    "params": {
+      "agentCode": "TBIZ"
+    },
+    "token": "{{TOKEN}}",
+    "id": "REQ_{{current_counter}}"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:issue",
+    "params": {
+      "bookingID": "GNSZ3WEK68VDWES36VFG"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000011"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000011",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566550,
+          "response": 1798595566586,
+          "process": 36,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["The supplier refused the request"]
+      },
+      "trainError": {
+        "errorCode": "SUPPLIER_REJECTED",
+        "message": "The supplier refused the request",
+        "outcome": "rejected",
+        "bookingID": "GNSZ3WEK68VDWES36VFG",
+        "httpStatus": 422,
+        "info": {
+          "ref": "0f8b6c1e-0000-4000-8000-000000000002"
+        }
+      }
+    }
+  }
+}

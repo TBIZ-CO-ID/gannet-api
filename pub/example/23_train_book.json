@@ -1,0 +1,104 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:book",
+    "params": {
+      "agentCode": "TBIZ",
+      "clientReference": "TRIP-2027-0310-001",
+      "journey": {
+        "originStationCode": "GMR",
+        "destinationStationCode": "BD",
+        "departureDate": "2027-03-10",
+        "trainNo": "134B",
+        "trainSubClass": "CB",
+        "trainClass": "EKO",
+        "vendorId": 2
+      },
+      "booker": {
+        "title": "MR",
+        "fullName": "BUDI SANTOSO",
+        "phoneNumber": "081200000001",
+        "email": "budi@example.com"
+      },
+      "paxes": [
+        {
+          "paxType": "ADT",
+          "fullName": "BUDI SANTOSO",
+          "identityType": "KTP",
+          "identityNumber": "3171000000000001"
+        }
+      ]
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000003"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000003",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566247,
+          "response": 1798595566380,
+          "process": 133,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainBookingResponse": {
+        "bookingID": "GNCTYCFPDM4FR2T2T7DT",
+        "clientReference": "TRIP-2027-0310-001",
+        "agentCode": "TBIZ",
+        "supplierCode": "SQV",
+        "orderId": "BOS-2026-K7Q3ZP",
+        "orderStatus": "hold",
+        "holdUntil": "2026-12-30T09:22:46+07:00",
+        "bookingCode": "EXAMPLE7KQ",
+        "kaiBookingCode": "EXMPL1A",
+        "journey": {
+          "supplierCode": "SQV",
+          "trainNo": "134B",
+          "trainName": "PARAHYANGAN",
+          "trainClass": "EKO",
+          "trainSubClass": "CB",
+          "originStationCode": "GMR",
+          "destinationStationCode": "BD",
+          "departureDate": "2027-03-10",
+          "departureTime": "18:25",
+          "arrivalDate": "2027-03-10",
+          "arrivalTime": "21:20"
+        },
+        "paxes": [
+          {
+            "paxType": "ADT",
+            "fullName": "BUDI SANTOSO",
+            "identityNumber": "3171000000000001",
+            "seat": {
+              "wagonClass": "PRE",
+              "wagonNo": "3",
+              "seat": "1B",
+              "label": "PRE-3 / 1B"
+            }
+          }
+        ],
+        "price": {
+          "currency": "IDR",
+          "basicFare": 125000,
+          "additionalFee": 7500,
+          "totalPrice": 132500,
+          "netPrice": 132500,
+          "agentServiceFee": 6625,
+          "agentServiceFeePPN": 0,
+          "agentIssuedFee": 6625,
+          "agentSellingFare": 139125,
+          "platformFee": 0.01,
+          "platformFeeAmount": 1325,
+          "discountCBD": 0.0,
+          "discountCBDAmount": 0,
+          "TOPSellingFare": 140450
+        },
+        "priceChanged": false
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Gannet API Documentation
 
-Welcome to the official documentation for the Gannet API - a simple solution for booking flight, hotel, and more.
+Welcome to the official documentation for the Gannet API - a simple solution for booking flight, hotel, train, and more.
 
 ## 📚 Overview
 
@@ -8,6 +8,7 @@ Gannet API implements the [JSON-RPC 2.0](https://www.jsonrpc.org/) specification
 
 - 🛫 Flight bookings, scheduling, and management
 - 🏨 Hotel search, booking, and reservation management
+- 🚆 Train search, booking, and ticketing (KAI)
 - 🔐 Secure authentication and token management
 
 ## 🚀 Quick Start
@@ -52,6 +53,21 @@ This repository includes ready-to-use [Bruno](https://www.usebruno.com/) collect
 | `hotel:book`                 | Create hotel booking    | [View Example](./pub/example/17_hotel_book.json)                 |
 | `hotel:cancel`               | Cancel hotel booking    | [View Example](./pub/example/18_hotel_cancel.json)               |
 | `hotel:issue`                | Issue hotel voucher     | [View Example](./pub/example/19_hotel_issue.json)                |
+
+### 🚆 Train Operations
+
+KAI trains. This product is being rolled out and is enabled per account; until then these methods answer `TRAIN-NOT-ENABLED`.
+
+| Method                | Description           | Example                                                                                                                                                                   |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `train:stations:list` | List train stations   | [View Example](./pub/example/21_train_stations_list.json)                                                                                                                 |
+| `train:schedule:list` | List available trains | [View Example](./pub/example/22_train_schedule_list.json)                                                                                                                 |
+| `train:book`          | Hold seats on a train | [Success](./pub/example/23_train_book.json) · [Error](./pub/example/23_train_book_error.json)                                                                             |
+| `train:fetch:booking` | Get booking details   | [View Example](./pub/example/24_train_fetch_booking.json)                                                                                                                 |
+| `train:seatmap`       | Get the seat map      | [View Example](./pub/example/25_train_seatmap.json)                                                                                                                       |
+| `train:seat:change`   | Change seats          | [View Example](./pub/example/26_train_seat_change.json)                                                                                                                   |
+| `train:cancel`        | Cancel a hold         | [View Example](./pub/example/27_train_cancel.json)                                                                                                                        |
+| `train:issue`         | Issue the ticket      | [Issued](./pub/example/28_train_issue_success.json) · [Not known yet](./pub/example/28_train_issue_unknown.json) · [Rejected](./pub/example/28_train_issue_rejected.json) |
 
 ## 🔄 Workflow Guides
 
@@ -103,6 +119,84 @@ This repository includes ready-to-use [Bruno](https://www.usebruno.com/) collect
    - Or cancel booking using `hotel:cancel`
 
 [View Complete Hotel Booking Example](./pub/example/HOTEL_EXAMPLE_1.jsonc)
+
+### Train Booking Workflow
+
+1. **Search Phase**
+   - Get the stations using `train:stations:list` (the list rarely changes, cache it)
+   - Search trains using `train:schedule:list`: one day, one way
+
+2. **Booking Phase**
+   - Hold seats using `train:book`, with a new `clientReference` for every attempt
+   - The amount to charge is `price.TOPSellingFare` of this response. For an account that pays from its deposit, `train:issue` debits this same amount: the NET price plus the `markupPercent` and `platformFee` of your `profileTrain`. Fares in `train:schedule:list` do not include the KAI service fee yet
+   - Optionally choose seats using `train:seatmap` and `train:seat:change`
+
+3. **Completion Phase**
+   Either:
+   - Issue the ticket using `train:issue`, at least 3 minutes before `holdUntil`. Later it is refused with `TRAIN-HOLD-TOO-SHORT`, so stop taking your customer's payment some minutes before that
+   - Or cancel the hold using `train:cancel`
+
+#### The three results of `train:issue`
+
+`result.status` "OK" alone does not mean that the ticket was issued.
+
+| Result               | `result.status` | Response                                                                                                    | What to do                                                                                                          |
+| -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Issued               | `OK`            | `trainIssueResponse.orderStatus` is "issued"                                                                | Done                                                                                                                |
+| Not known yet        | `OK`            | `trainIssueResponse.orderStatus` is "booked" and `issueOutcome` is "unknown"; the reason is in `trainError` | Do not refund. Read `train:fetch:booking` until `issue.status` is no longer `pending`                               |
+| Certainly not issued | `ERROR`         | `trainError.outcome` is "rejected"                                                                          | Fix the cause and issue again while the hold lasts. Or call `train:cancel` and then refund your customer, see below |
+
+A response takes at most about 100 seconds; after that it is "not known yet" and the server carries on. Follow it with `issue` in the `train:fetch:booking` response:
+
+| `issue.status`  | Meaning                                                                                        | What to do                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `issue` is null | No issue has reached the server                                                                | You may issue                                                                                 |
+| `pending`       | Not known yet                                                                                  | Read again later                                                                              |
+| `issued`        | The ticket is issued                                                                           | Done                                                                                          |
+| `refunding`     | Certainly not issued; the deposit is still being credited, which can take more than 30 minutes | Read again later. It cannot be issued again yet                                               |
+| `rejected`      | The last issue certainly failed and the deposit is complete                                    | You may issue again while `orderStatus` is "hold"                                             |
+| `manual`        | Our staff is checking it; it becomes `issued` or `rejected` later                              | Do not issue again or refund on your own. Keep reading at a long interval, or contact support |
+
+- Reading once a minute is enough at first, and less often later: the server settles an open issue by itself every few minutes. When `train:fetch:booking` itself fails or times out, that says nothing about the ticket: read again later.
+- Repeating `train:issue` for the same booking is safe: it never gives two tickets or two debits. After `rejected` it is a new attempt, which can issue the ticket.
+- Before you refund your customer, make sure that no `train:issue` can still succeed: while the hold lasts, a retry, or an earlier request whose response was lost, can still issue the ticket. So call `train:cancel` first:
+  - `orderStatus` "canceled" or "expired": refund. A hold whose time has passed usually becomes "expired", not "canceled".
+  - The cancel failed, or its outcome is `unknown`: read `train:fetch:booking`. With `issue.status` `issued`, `pending`, `refunding` or `manual`, follow the table above. With null or `rejected`, read again after `holdUntil`: if it still is null or `rejected`, and `orderStatus` is not "booked" or "issued", refund.
+  - `issue` is null or `rejected`, but `orderStatus` is "booked" or "issued": a ticket may exist. Do not refund, contact support.
+- A rejection without a `bookingID` is only about that request. The usual one is an expired token: a token is valid for 2 hours, after that every train method answers `EXPIRED-TOKEN` and does nothing. Create a new token with the same `profileTrain` and send the same request again.
+- An issue that stays unknown while the order is still on hold is cancelled by the server before the deposit is credited. A new booking is needed then.
+
+#### Train Errors
+
+A failed request has `result.status` "ERROR" and a `trainError`. For methods that change something (`train:book`, `train:seat:change`, `train:cancel`, `train:issue`), `trainError.outcome` tells whether it happened:
+
+| `outcome`  | Meaning                     | What to do                                                              |
+| ---------- | --------------------------- | ----------------------------------------------------------------------- |
+| `rejected` | It certainly did not happen | Fix the cause and try again; `train:book` needs a new `clientReference` |
+| `unknown`  | It may have happened        | Read `train:fetch:booking` first. Do not repeat it blindly              |
+
+Treat a timeout or a lost connection as `unknown` too. The connection can be closed after about 2 minutes, while a `train:book` can take longer; the server still finishes it and keeps the result. If `train:fetch:booking` then answers `TRAIN-BOOKING-NOT-FOUND`, the `train:book` has not reached the server: send it again with the **same** `clientReference`. That never makes a second hold, also when the first request still arrives.
+
+`errorCode` is an open list. Codes that need special care:
+
+| `errorCode`                        | Meaning                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRAIN-DUPLICATE-CLIENT-REFERENCE` | This `clientReference` was used before. `bookingID` is that earlier booking: read it first                                                                                                                                                                                                                    |
+| `BOOKING-ALREADY-EXISTS`           | There already is a booking for the same train, date and passengers: on hold, being issued, or issued. Read your earlier booking first, by its own `clientReference`; `bookingID` here is the refused attempt. If you have none, it was made elsewhere: try again after its hold has ended, or contact support |
+| `TRAIN-BOOKING-IN-PROGRESS`        | `train:fetch:booking` only: the hold may still be being made, for up to about 5 minutes. Read again later                                                                                                                                                                                                     |
+| `ORDER_NOT_FOUND`                  | `train:fetch:booking` after that time: no booking was recorded. The seats may stay blocked until the hold time has passed, at no cost                                                                                                                                                                         |
+| `TRAIN-BOOKING-NOT-FOUND`          | This `bookingID` or `clientReference` is not known for this account                                                                                                                                                                                                                                           |
+| `TRAIN-BOOKING-NOT-CONFIRMED`      | The result of the hold is not known yet: call `train:fetch:booking` first                                                                                                                                                                                                                                     |
+| `SUPPLIER_REJECTED_SEAT`           | No seat left, or that seat is taken: search or choose again                                                                                                                                                                                                                                                   |
+| `SUPPLIER_REJECTED_PASSENGER`      | The name or identity of a passenger was refused                                                                                                                                                                                                                                                               |
+| `INVALID_REQUEST`                  | A parameter was refused; `info.field` names it                                                                                                                                                                                                                                                                |
+| `TRAIN-PRICE-CHANGED`              | `train:issue`: the NET price is no longer the one of the booking. Cancel it and book again                                                                                                                                                                                                                    |
+| `TRAIN-HOLD-TOO-SHORT`             | `train:issue`: less than 3 minutes of the hold are left                                                                                                                                                                                                                                                       |
+| `SUPPLIER_REJECTED`                | KAI refused it. For `train:issue` often because the seats were already released: do not keep repeating it, cancel the booking and book again                                                                                                                                                                  |
+| `TRAIN-DEPOSIT-INSUFFICIENT`       | `train:issue`: the deposit is not enough                                                                                                                                                                                                                                                                      |
+| `TRAIN-ISSUE-NOT-AVAILABLE`        | `train:issue`: issuing is not enabled for this account                                                                                                                                                                                                                                                        |
+
+After a `train:cancel` with outcome `unknown`, "canceled" means that it worked, but "hold" does not prove that it failed. Do not use that booking any more; the hold ends at `holdUntil`.
 
 ## 💡 Integration Best Practices
 
@@ -174,6 +268,20 @@ Consult the [example folder](./pub/example) for request and response examples.
   - 18 - [Hotel Cancel](./pub/example/18_hotel_cancel.json)
   - 19 - [Hotel Issue](./pub/example/19_hotel_issue.json)
 
+- Train
+
+  - 21 - [Train Stations List](./pub/example/21_train_stations_list.json)
+  - 22 - [Train Schedule List](./pub/example/22_train_schedule_list.json)
+  - 23 - [Train Book](./pub/example/23_train_book.json)
+  - 23 - [Train Book (error)](./pub/example/23_train_book_error.json)
+  - 24 - [Train Fetch Booking](./pub/example/24_train_fetch_booking.json)
+  - 25 - [Train Seat Map](./pub/example/25_train_seatmap.json)
+  - 26 - [Train Seat Change](./pub/example/26_train_seat_change.json)
+  - 27 - [Train Cancel](./pub/example/27_train_cancel.json)
+  - 28 - [Train Issue (issued)](./pub/example/28_train_issue_success.json)
+  - 28 - [Train Issue (not known yet)](./pub/example/28_train_issue_unknown.json)
+  - 28 - [Train Issue (rejected)](./pub/example/28_train_issue_rejected.json)
+
 Also see [full flight booking flow](./pub/example/FLIGHT_EXAMPLE_1.jsonc) and [full hotel booking flow](./pub/example/HOTEL_EXAMPLE_1.jsonc) for end-to-end request and response examples.
 
 ---
@@ -190,6 +298,7 @@ Also see [full flight booking flow](./pub/example/FLIGHT_EXAMPLE_1.jsonc) and [f
   - `signature` ([`Signature`](#signature-string), required) - Api credentials computed signature
   - `profile` (Array of [`AgentProfile`](#agentprofile-object), optional) - Per-agent settings for flight methods, stored in the token. Each entry's `policy` (and optional `policyFlight`) determines the agent fee and platform fee fields added to flight prices in responses made with this token. The agent codes listed here are also used to activate any additional agents configured for the account.
   - `profileHotel` (Array of [`AgentProfile`](#agentprofile-object), optional) - Per-agent settings for hotel methods, stored in the token. Each entry's `policy` determines the agent fee and platform fee fields added to hotel room prices. `policyFlight` is not used here.
+  - `profileTrain` (Array of [`AgentProfile`](#agentprofile-object), optional) - Per-agent settings for train methods, stored in the token. Each entry's `policy` determines the selling price fields. Without a `policy` (or null), or without an entry whose `code` is exactly your agent code (case-sensitive), the NET amount is the selling price and there is no error. A booking keeps the policy of the token that made it. A `policy` without `markupPercent`, or with a value outside 0 to 1000, is refused with `TRAIN-INVALID-POLICY`. `policyFlight` is not used here.
 
 - Response
   - `result` ([`RPCResult`](#rpcresult-object), required)
@@ -332,6 +441,70 @@ Also see [full flight booking flow](./pub/example/FLIGHT_EXAMPLE_1.jsonc) and [f
   - `hotelDetailResponse` ([`HotelBookingResponse`](#hotelbookingresponse-object)) - `hotel:fetch:booking`
   - `hotelCancelResponse` ([`HotelBookingResponse`](#hotelbookingresponse-object)) - `hotel:cancel`
   - `hotelIssueResponse` ([`HotelBookingResponse`](#hotelbookingresponse-object)) - `hotel:issue`
+
+### Train
+
+Every train response can carry `trainError` ([`TrainError`](#trainerror-object)); see [Train Errors](#train-errors).
+
+#### "train:stations:list"
+
+- Request Parameters
+  - `agentCode` ([`AgentCode`](#agentcode-string), optional) - Agent code. May be omitted when the account has exactly one train agent.
+
+- Response
+  - `result` ([`RPCResult`](#rpcresult-object), required)
+  - `trainStations` (Array of [`TrainStation`](#trainstation-object))
+
+#### "train:schedule:list"
+
+- Request Parameters
+  - `agentCode` ([`AgentCode`](#agentcode-string), optional) - Agent code. May be omitted when the account has exactly one train agent.
+  - `originStationCode` ([`TrainStationCode`](#trainstationcode-string), required) - Departure station
+  - `destinationStationCode` ([`TrainStationCode`](#trainstationcode-string), required) - Arrival station
+  - `departureDate` (string, required) - Departure date, YYYY-MM-DD
+  - `numberOfAdults` (integer, optional) - Number of adults, default 1
+  - `numberOfInfants` (integer, optional) - Number of infants, default 0
+
+- Response
+  - `result` ([`RPCResult`](#rpcresult-object), required)
+  - `trainSchedules` (Array of [`TrainSchedule`](#trainschedule-object))
+
+#### "train:book"
+
+- Request Parameters
+  - `agentCode` ([`AgentCode`](#agentcode-string), optional) - Agent code. May be omitted when the account has exactly one train agent.
+  - `clientReference` (string, required) - Your own reference, at most 64 characters. It can be used once per account, also when the attempt was rejected.
+  - `journey` ([`TrainJourneySelection`](#trainjourneyselection-object), required) - The selected train
+  - `booker` ([`TrainBooker`](#trainbooker-object), required) - Contact person
+  - `paxes` (Array of [`TrainPax`](#trainpax-object), required) - Passengers
+
+- Response
+  - `result` ([`RPCResult`](#rpcresult-object), required)
+  - `trainBookingResponse` ([`TrainBooking`](#trainbooking-object))
+
+#### "train:fetch:booking", "train:seatmap", "train:cancel", "train:issue"
+
+- Request Parameters
+  - `bookingID` (string, optional) - `bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.
+  - `clientReference` (string, optional) - `clientReference` that was sent in `train:book`.
+
+- Response
+  - `result` ([`RPCResult`](#rpcresult-object), required)
+  - `trainDetailResponse` ([`TrainBooking`](#trainbooking-object)) - `train:fetch:booking`
+  - `trainSeatmapResponse` ([`TrainSeatmap`](#trainseatmap-object)) - `train:seatmap`
+  - `trainCancelResponse` ([`TrainBooking`](#trainbooking-object)) - `train:cancel`
+  - `trainIssueResponse` ([`TrainBooking`](#trainbooking-object) or [`TrainIssueUnknown`](#trainissueunknown-object)) - `train:issue`
+
+#### "train:seat:change"
+
+- Request Parameters
+  - `bookingID` (string, optional) - `bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.
+  - `clientReference` (string, optional) - `clientReference` that was sent in `train:book`.
+  - `seats` (Array of [`TrainSeatSelection`](#trainseatselection-object), required) - One seat per adult, in the order of the adults in `paxes`
+
+- Response
+  - `result` ([`RPCResult`](#rpcresult-object), required)
+  - `trainSeatChangeResponse` ([`TrainBooking`](#trainbooking-object))
 
 ---
 
@@ -1054,6 +1227,234 @@ Response from `hotel:room:checkprice`
 - `roomIndexCombinationList` (RoomIndexCombination[], required)
 - `roomInformations` (RoomInformation[], required)
 
+### Train Types
+
+#### `TrainStationCode` (string)
+
+Station code from `train:stations:list` (e.g. 'GMR')
+
+#### `TrainStation` (object)
+
+Train station
+
+- `stationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `stationName` (string, required) - Station name
+- `cityName` (string, nullable, optional) - City name, null when unknown
+
+#### `TrainFare` (object)
+
+Fare of one passenger of this type. The KAI service fee is not included: the amount to charge is `price` in the `train:book` response.
+
+- `paxType` ("ADT" | "INF", required)
+- `amount` (number, nullable, required) - NET fare per passenger. When null, the selling price fields are absent
+- `agentServiceFee` (number, optional) - Agent markup amount, from `markupPercent`
+- `agentServiceFeePPN` (number, optional) - Always 0 for trains
+- `agentIssuedFee` (number, optional) - Same amount as `agentServiceFee`
+- `agentSellingFare` (number, optional) - NET amount plus `agentServiceFee`
+- `platformFee` (number, optional) - Platform fee rate as a fraction (e.g. 0.01 = 1%), from the token profileTrain
+- `platformFeeAmount` (number, optional) - Platform fee amount
+- `discountCBD` (number, optional) - CBD discount rate as a fraction, from the token profileTrain
+- `discountCBDAmount` (number, optional) - CBD discount amount (informational, not subtracted from `TOPSellingFare`)
+- `TOPSellingFare` (number, optional) - Selling price: `agentSellingFare` plus `platformFeeAmount`
+
+#### `TrainSchedule` (object)
+
+One subclass of one train
+
+- `agentCode` ([`AgentCode`](#agentcode-string), required)
+- `supplierCode` ([`SupplierCode`](#suppliercode-string), optional)
+- `trainNo` (string, required) - Train number (e.g. '134B')
+- `trainName` (string, required) - Train name (e.g. 'PARAHYANGAN')
+- `trainClass` (string, nullable, optional) - Class code (e.g. 'EKS', 'BIS', 'EKO'). In a booking, null when it was not sent in `train:book`
+- `trainSubClass` (string, required) - Subclass code (e.g. 'CB')
+- `originStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `destinationStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `departureDate` (string, required) - Local date
+- `departureTime` (string, required) - Local time, HH:mm
+- `arrivalDate` (string, required) - Local date
+- `arrivalTime` (string, required) - Local time, HH:mm
+- `vendorId` (number, nullable, optional) - Pass it on in `journey` of `train:book`
+- `availableSeats` (number, nullable, optional) - Number of seats left. null means plenty, not zero
+- `availability` (string, optional) - The supplier's own text (e.g. '39' or 'Available')
+- `journeyType` (string, optional) - Set by the supplier, can be ignored
+- `exceedBookingTime` (boolean, optional) - true: too close to departure, a booking will be refused
+- `fares` (Array of [`TrainFare`](#trainfare-object), required)
+
+#### `TrainJourneySelection` (object)
+
+The selected train, copied from a `TrainSchedule`
+
+- `originStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `destinationStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `departureDate` (string, required) - YYYY-MM-DD
+- `trainNo` (string, required) - Train number
+- `trainSubClass` (string, required) - Subclass code
+- `trainClass` (string, optional) - Class code, echoed in the booking
+- `vendorId` (number, nullable, optional) - `vendorId` of the schedule
+
+#### `TrainBooker` (object)
+
+Contact person of the booking
+
+- `title` ("MR" | "MRS" | "MS", required) - MR, MRS or MS
+- `fullName` (string, required) - Full name
+- `phoneNumber` (string, required) - Phone number
+- `email` (string, required) - Email address
+
+#### `TrainPax` (object)
+
+Passenger in `train:book`. 1 to 4 adults, not more infants than adults, and no identity number twice.
+
+- `paxType` ("ADT" | "INF", required) - ADT (adult) or INF (infant, younger than 3 on the departure date)
+- `fullName` (string, required) - Name as on the identity document, 3 to 30 characters
+- `identityType` ("KTP" | "PASSPORT", required) - Type of identity document
+- `identityNumber` (string, required) - KTP: 16 digits. PASSPORT: 1 to 50 letters or digits
+- `dob` (string, optional) - Date of birth, YYYY-MM-DD. Required for INF
+
+#### `TrainSeat` (object)
+
+Assigned seat
+
+- `wagonClass` (string, required) - Wagon class, can differ from `trainClass` (e.g. 'PRE')
+- `wagonNo` (string, required) - Wagon number
+- `seat` (string, required) - Seat (e.g. '1B')
+- `label` (string, optional) - Printable label (e.g. 'PRE-3 / 1B')
+
+#### `TrainBookedPax` (object)
+
+Passenger of a booking
+
+- `paxType` ("ADT" | "INF", required)
+- `fullName` (string, required) - Full name
+- `identityNumber` (string, nullable, optional) - Absent in `trainIssueResponse`
+- `seat` ([`TrainSeat`](#trainseat-object), nullable, optional)
+
+#### `TrainBookedJourney` (object)
+
+The booked train
+
+- `supplierCode` ([`SupplierCode`](#suppliercode-string), optional)
+- `trainNo` (string, required) - Train number (e.g. '134B')
+- `trainName` (string, required) - Train name (e.g. 'PARAHYANGAN')
+- `trainClass` (string, nullable, optional) - Class code (e.g. 'EKS', 'BIS', 'EKO'). In a booking, null when it was not sent in `train:book`
+- `trainSubClass` (string, required) - Subclass code (e.g. 'CB')
+- `originStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `destinationStationCode` ([`TrainStationCode`](#trainstationcode-string), required)
+- `departureDate` (string, required) - Local date
+- `departureTime` (string, required) - Local time, HH:mm
+- `arrivalDate` (string, required) - Local date
+- `arrivalTime` (string, required) - Local time, HH:mm
+
+#### `TrainPrice` (object)
+
+Price of the whole booking. The selling price is fixed by the first response that carries a price and does not change afterwards.
+
+- `currency` (string, e.g. "IDR", required)
+- `basicFare` (number, optional) - NET fare of all passengers
+- `additionalFee` (number, optional) - KAI service fee
+- `totalPrice` (number, required) - NET total at the supplier now: `basicFare` + `additionalFee`
+- `netPrice` (number, required) - NET total the selling price was made from
+- `agentServiceFee` (number, optional) - Agent markup amount, from `markupPercent`
+- `agentServiceFeePPN` (number, optional) - Always 0 for trains
+- `agentIssuedFee` (number, optional) - Same amount as `agentServiceFee`
+- `agentSellingFare` (number, optional) - NET amount plus `agentServiceFee`
+- `platformFee` (number, optional) - Platform fee rate as a fraction (e.g. 0.01 = 1%), from the token profileTrain
+- `platformFeeAmount` (number, optional) - Platform fee amount
+- `discountCBD` (number, optional) - CBD discount rate as a fraction, from the token profileTrain
+- `discountCBDAmount` (number, optional) - CBD discount amount (informational, not subtracted from `TOPSellingFare`)
+- `TOPSellingFare` (number, required) - Selling price: `agentSellingFare` plus `platformFeeAmount`
+
+#### `TrainOrderStatus` (string)
+
+Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string.
+
+#### `TrainIssueStatus` (object)
+
+Last issue of a booking. When it disagrees with `orderStatus`, `issue.status` wins, with one exception: when `issue` is null or 'rejected' but `orderStatus` is 'issued' or 'booked', a ticket may exist. Do not refund then, contact support.
+
+- `status` ("pending" | "issued" | "refunding" | "rejected" | "manual", required) - 'pending': outcome not known yet, read again later. 'issued': ticket issued. 'refunding': certainly not issued, the deposit is still being credited. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, becomes 'issued' or 'rejected' later.
+- `amount` (number, optional) - Deposit amount of this issue (`price.TOPSellingFare` of the booking). Absent when the account is not debited
+- `errorCode` (string, optional) - Why it was not issued ('rejected' and 'refunding')
+- `message` (string, optional) - Text of `errorCode`
+
+#### `TrainBooking` (object)
+
+Train booking (used for book, fetch:booking, seat:change, cancel, and an issued `train:issue`)
+
+- `bookingID` (string, required) - Unique booking identifier
+- `clientReference` (string, required) - Client reference sent in `train:book`
+- `agentCode` ([`AgentCode`](#agentcode-string), required)
+- `supplierCode` ([`SupplierCode`](#suppliercode-string), optional)
+- `orderId` (string, required) - Order identifier at the supplier
+- `orderStatus` ([`TrainOrderStatus`](#trainorderstatus-string), required)
+- `holdUntil` (string, optional) - Latest end of the hold, with UTC offset. KAI can release the seats earlier: `train:issue` then answers `SUPPLIER_REJECTED` although `orderStatus` is still 'hold'
+- `bookingCode` (string, optional) - Booking code of the supplier
+- `kaiBookingCode` (string, nullable, optional) - KAI booking code: the one to print on the ticket
+- `journey` ([`TrainBookedJourney`](#trainbookedjourney-object), optional)
+- `paxes` (Array of [`TrainBookedPax`](#trainbookedpax-object), optional)
+- `price` ([`TrainPrice`](#trainprice-object), required)
+- `priceChanged` (boolean, required) - `price.totalPrice` is no longer `price.netPrice`. Such a booking cannot be issued
+- `issue` ([`TrainIssueStatus`](#trainissuestatus-object), nullable, optional) - Only in `trainDetailResponse`. null: no issue has reached the server
+
+#### `TrainIssueUnknown` (object)
+
+The outcome of the issue is not known yet: the ticket may have been issued
+
+- `bookingID` (string, optional) - Unique booking identifier
+- `orderStatus` ("booked", required) - Always 'booked'
+- `issueOutcome` ("unknown", required) - Always 'unknown'
+
+#### `TrainSeatSelection` (object)
+
+Requested seat
+
+- `wagonClass` (string, required) - Wagon class from `train:seatmap`
+- `wagonNo` (string, required) - Wagon number from `train:seatmap`
+- `seat` (string, required) - `seatNumber` from `train:seatmap` (e.g. '1C')
+
+#### `TrainSeatCell` (object)
+
+Seat in a wagon
+
+- `row` (number, required) - Row position in the wagon
+- `col` (number, required) - Column position in the wagon; a gap is the aisle
+- `seatRow` (string, optional) - Printed row
+- `seatCol` (string, optional) - Printed column letter
+- `seatNumber` (string, required) - Seat number (e.g. '1C')
+- `subclass` (string, optional) - Subclass code
+- `occupied` (boolean, required) - true: taken
+
+#### `TrainWagon` (object)
+
+Wagon with its seats
+
+- `wagonClass` (string, required) - Wagon class
+- `wagonNo` (string, required) - Wagon number
+- `seats` (Array of [`TrainSeatCell`](#trainseatcell-object), required)
+
+#### `TrainSeatmap` (object)
+
+Seat map of a booked train
+
+- `bookingID` (string, required) - Unique booking identifier
+- `wagons` (Array of [`TrainWagon`](#trainwagon-object), required)
+
+#### `TrainError` (object)
+
+Details of a failed train request
+
+- `errorCode` (string, required) - Error code, an open list: handle the codes you know and rely on `outcome` for the rest
+- `message` (string, required) - Human readable text
+- `outcome` ("rejected" | "unknown", optional) - Only for methods that change something. 'rejected': it certainly did not happen. 'unknown': it may have happened, read the booking before anything else
+- `bookingID` (string, optional) - The booking concerned, when there is one
+- `httpStatus` (integer, optional) - HTTP status of the supplier, when it answered
+- `info` (object, optional) - Extra details, when there are any
+  - `field` (string, optional) - The parameter that was refused
+  - `orderStatus` ([`TrainOrderStatus`](#trainorderstatus-string), optional)
+  - `bookingCode` (string, optional) - Booking code of the supplier
+  - `cancellations` (Array of object, optional) - Result per booking code
+  - `ref` (string, optional) - Reference to quote to our support
+
 ### Other Types
 
 #### `ClientReference` (string)
@@ -1092,7 +1493,7 @@ Api credentials computed signature `md5(username + password + pre-shared-key)`
 
 #### `AgentProfile` (object)
 
-Per-agent settings passed to `token:create` in `profile` (flight) or `profileHotel` (hotel).
+Per-agent settings passed to `token:create` in `profile` (flight), `profileHotel` (hotel) or `profileTrain` (train).
 
 - `code` (AgentCode, required)
 - `policy` ([`AgentPricingPolicy`](#agentpricingpolicy-object), nullable, optional)
@@ -1100,7 +1501,7 @@ Per-agent settings passed to `token:create` in `profile` (flight) or `profileHot
 
 #### `AgentPricingPolicy` (object)
 
-Values may be numbers or numeric strings. Without `markupPercent` the policy is not applied (for flights, unless a `policyFlight` entry matches), so send `markupPercent` even when there is no markup (use 0). Give `platformFee` and `discountCBD` as well (use 0 when not applicable).
+Values may be numbers or numeric strings. Without `markupPercent` the policy is not applied (for flights, unless a `policyFlight` entry matches), so send `markupPercent` even when there is no markup (use 0). For trains such a policy is refused. Give `platformFee` and `discountCBD` as well (use 0 when not applicable).
 
 - `markupPercent` (number, optional) - Agent markup in percent (e.g. 4 = 4%), returned as `agentServiceFee` / `agentIssuedFee` and included in `agentSellingFare`
 - `platformFee` (number, optional) - Platform fee in percent (e.g. 2 = 2%). Returned as the fraction `platformFee` (0.02) and the amount `platformFeeAmount`, which is included in `TOPSellingFare`

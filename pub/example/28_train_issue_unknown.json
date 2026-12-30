@@ -1,0 +1,37 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:issue",
+    "params": {
+      "bookingID": "GNLDMX5JU83UH8SXE8BN"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000010"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000010",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566515,
+          "response": 1798595566541,
+          "process": 26,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainIssueResponse": {
+        "bookingID": "GNLDMX5JU83UH8SXE8BN",
+        "orderStatus": "booked",
+        "issueOutcome": "unknown"
+      },
+      "trainError": {
+        "errorCode": "TRAIN-ISSUE-IN-PROGRESS",
+        "message": "The ticket may have been issued, read it with train:fetch:booking",
+        "outcome": "unknown",
+        "bookingID": "GNLDMX5JU83UH8SXE8BN"
+      }
+    }
+  }
+}

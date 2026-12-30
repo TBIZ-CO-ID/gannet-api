@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "Gannet JSON-RPC API",
-    "description": "Gannet is an API for booking flights, hotels, and more. Uses JSON-RPC 2.0 protocol.",
+    "description": "Gannet is an API for booking flights, hotels, trains, and more. Uses JSON-RPC 2.0 protocol.",
     "license": {
       "name": "UNLICENSED"
     }
@@ -55,6 +55,17 @@
           "schema": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/AgentProfile" }
+          }
+        },
+        {
+          "name": "profileTrain",
+          "description": "Per-agent settings for train methods, stored in the token. Each entry's `policy` determines the selling price fields. Without a `policy` (or null), or without an entry whose `code` is exactly your agent code (case-sensitive), the NET amount is the selling price and there is no error. A booking keeps the policy of the token that made it. A `policy` without `markupPercent`, or with a value outside 0 to 1000, is refused with `TRAIN-INVALID-POLICY`. `policyFlight` is not used here.",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentProfile"
+            }
           }
         }
       ],
@@ -659,6 +670,453 @@
           "required": ["result"]
         }
       }
+    },
+    {
+      "name": "train:stations:list",
+      "summary": "List train stations",
+      "description": "Returns all stations that can be used in `train:schedule:list`.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "agentCode",
+          "description": "Agent code. May be omitted when the account has exactly one train agent.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/AgentCode"
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainStations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TrainStation"
+              }
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:schedule:list",
+      "summary": "List available trains",
+      "description": "Returns the trains of one day, one way. A round trip is two searches and two bookings. No train is an empty list, not an error.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "agentCode",
+          "description": "Agent code. May be omitted when the account has exactly one train agent.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/AgentCode"
+          }
+        },
+        {
+          "name": "originStationCode",
+          "description": "Departure station",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          }
+        },
+        {
+          "name": "destinationStationCode",
+          "description": "Arrival station",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          }
+        },
+        {
+          "name": "departureDate",
+          "description": "Departure date, YYYY-MM-DD",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "numberOfAdults",
+          "description": "Number of adults, default 1",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "default": 1
+          }
+        },
+        {
+          "name": "numberOfInfants",
+          "description": "Number of infants, default 0",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "default": 0
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainSchedules": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TrainSchedule"
+              }
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:book",
+      "summary": "Hold seats on a train",
+      "description": "Creates an unpaid hold until `holdUntil`. When the outcome is `unknown`, or the connection was lost, read it back with `train:fetch:booking` and the same `clientReference` before booking again.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "agentCode",
+          "description": "Agent code. May be omitted when the account has exactly one train agent.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/AgentCode"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "Your own reference, at most 64 characters. It can be used once per account, also when the attempt was rejected.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "journey",
+          "description": "The selected train",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/TrainJourneySelection"
+          }
+        },
+        {
+          "name": "booker",
+          "description": "Contact person",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/TrainBooker"
+          }
+        },
+        {
+          "name": "paxes",
+          "description": "Passengers",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainPax"
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainBookingResponse": {
+              "$ref": "#/components/schemas/TrainBooking"
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:fetch:booking",
+      "summary": "Get booking details",
+      "description": "Returns the current state of a booking, with the outcome of its last issue in `issue`. This is also how a lost response of any other train method is recovered.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "bookingID",
+          "description": "`bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "`clientReference` that was sent in `train:book`.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainDetailResponse": {
+              "$ref": "#/components/schemas/TrainBooking"
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:seatmap",
+      "summary": "Get the seat map",
+      "description": "Returns the wagons and seats of the booked train. Only while the booking is on hold.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "bookingID",
+          "description": "`bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "`clientReference` that was sent in `train:book`.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainSeatmapResponse": {
+              "$ref": "#/components/schemas/TrainSeatmap"
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:seat:change",
+      "summary": "Change seats",
+      "description": "Changes the seats of a hold. Infants have no seat.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "bookingID",
+          "description": "`bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "`clientReference` that was sent in `train:book`.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "seats",
+          "description": "One seat per adult, in the order of the adults in `paxes`",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainSeatSelection"
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainSeatChangeResponse": {
+              "$ref": "#/components/schemas/TrainBooking"
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:cancel",
+      "summary": "Cancel a hold",
+      "description": "Cancels an unpaid hold. An issued ticket cannot be cancelled with this method.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "bookingID",
+          "description": "`bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "`clientReference` that was sent in `train:book`.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainCancelResponse": {
+              "$ref": "#/components/schemas/TrainBooking"
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
+    },
+    {
+      "name": "train:issue",
+      "summary": "Issue the ticket",
+      "description": "Issues a held booking. `result.status` \"OK\" alone does NOT mean issued: check `trainIssueResponse.orderStatus`. There are three results. (1) Issued: OK and `orderStatus` 'issued'. (2) Not known yet: OK, `orderStatus` 'booked', `issueOutcome` 'unknown', and the reason in `trainError`; do not refund your customer, read `train:fetch:booking` until `issue.status` is no longer 'pending'. (3) Certainly not issued: ERROR and `trainError.outcome` 'rejected'. Repeating the request is safe: it never gives two tickets or two debits, but after 'rejected' it is a new attempt that can issue the ticket. Call `train:cancel` before you refund your customer.",
+      "tags": [
+        {
+          "name": "train"
+        }
+      ],
+      "params": [
+        {
+          "name": "bookingID",
+          "description": "`bookingID` from `train:book`. Send this or `clientReference`; `bookingID` is used when both are sent.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "clientReference",
+          "description": "`clientReference` that was sent in `train:book`.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "trainIssueResponse": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TrainBooking"
+                },
+                {
+                  "$ref": "#/components/schemas/TrainIssueUnknown"
+                }
+              ]
+            },
+            "trainError": {
+              "$ref": "#/components/schemas/TrainError"
+            }
+          },
+          "required": ["result"]
+        }
+      }
     }
   ],
   "components": {
@@ -722,7 +1180,7 @@
       },
       "AgentProfile": {
         "type": "object",
-        "description": "Per-agent settings passed to token:create in `profile` (flight) or `profileHotel` (hotel)",
+        "description": "Per-agent settings passed to token:create in `profile` (flight), `profileHotel` (hotel) or `profileTrain` (train)",
         "properties": {
           "code": {
             "$ref": "#/components/schemas/AgentCode"
@@ -744,7 +1202,7 @@
       },
       "AgentPricingPolicy": {
         "type": "object",
-        "description": "Pricing policy of one agent. Values may be numbers or numeric strings. Without `markupPercent` the policy is not applied (for flights, unless a `policyFlight` entry matches), so send `markupPercent` even when there is no markup (use 0). Give `platformFee` and `discountCBD` as well (use 0 when not applicable).",
+        "description": "Pricing policy of one agent. Values may be numbers or numeric strings. Without `markupPercent` the policy is not applied (for flights, unless a `policyFlight` entry matches), so send `markupPercent` even when there is no markup (use 0). For trains such a policy is refused. Give `platformFee` and `discountCBD` as well (use 0 when not applicable).",
         "properties": {
           "markupPercent": {
             "type": ["number", "string"],
@@ -2704,6 +3162,697 @@
           }
         },
         "required": ["totalNumberOfRooms", "hotelID", "agentCode", "roomCombinationType", "roomInformations"]
+      },
+      "TrainStationCode": {
+        "type": "string",
+        "description": "Station code from `train:stations:list` (e.g. 'GMR')"
+      },
+      "TrainStation": {
+        "type": "object",
+        "description": "Train station",
+        "properties": {
+          "stationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "stationName": {
+            "type": "string",
+            "description": "Station name"
+          },
+          "cityName": {
+            "type": ["string", "null"],
+            "description": "City name, null when unknown"
+          }
+        },
+        "required": ["stationCode", "stationName"]
+      },
+      "TrainFare": {
+        "type": "object",
+        "description": "Fare of one passenger of this type. The KAI service fee is not included: the amount to charge is `price` in the `train:book` response.",
+        "properties": {
+          "paxType": {
+            "type": "string",
+            "enum": ["ADT", "INF"]
+          },
+          "amount": {
+            "type": ["number", "null"],
+            "description": "NET fare per passenger. When null, the selling price fields are absent"
+          },
+          "agentServiceFee": {
+            "type": "number",
+            "description": "Agent markup amount, from `markupPercent`"
+          },
+          "agentServiceFeePPN": {
+            "type": "number",
+            "description": "Always 0 for trains"
+          },
+          "agentIssuedFee": {
+            "type": "number",
+            "description": "Same amount as `agentServiceFee`"
+          },
+          "agentSellingFare": {
+            "type": "number",
+            "description": "NET amount plus `agentServiceFee`"
+          },
+          "platformFee": {
+            "type": "number",
+            "description": "Platform fee rate as a fraction (e.g. 0.01 = 1%), from the token profileTrain"
+          },
+          "platformFeeAmount": {
+            "type": "number",
+            "description": "Platform fee amount"
+          },
+          "discountCBD": {
+            "type": "number",
+            "description": "CBD discount rate as a fraction, from the token profileTrain"
+          },
+          "discountCBDAmount": {
+            "type": "number",
+            "description": "CBD discount amount (informational, not subtracted from `TOPSellingFare`)"
+          },
+          "TOPSellingFare": {
+            "type": "number",
+            "description": "Selling price: `agentSellingFare` plus `platformFeeAmount`"
+          }
+        },
+        "required": ["paxType", "amount"]
+      },
+      "TrainSchedule": {
+        "type": "object",
+        "description": "One subclass of one train",
+        "properties": {
+          "agentCode": {
+            "$ref": "#/components/schemas/AgentCode"
+          },
+          "supplierCode": {
+            "$ref": "#/components/schemas/SupplierCode"
+          },
+          "trainNo": {
+            "type": "string",
+            "description": "Train number (e.g. '134B')"
+          },
+          "trainName": {
+            "type": "string",
+            "description": "Train name (e.g. 'PARAHYANGAN')"
+          },
+          "trainClass": {
+            "type": ["string", "null"],
+            "description": "Class code (e.g. 'EKS', 'BIS', 'EKO'). In a booking, null when it was not sent in `train:book`"
+          },
+          "trainSubClass": {
+            "type": "string",
+            "description": "Subclass code (e.g. 'CB')"
+          },
+          "originStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "destinationStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "departureDate": {
+            "type": "string",
+            "description": "Local date",
+            "format": "date"
+          },
+          "departureTime": {
+            "type": "string",
+            "description": "Local time, HH:mm"
+          },
+          "arrivalDate": {
+            "type": "string",
+            "description": "Local date",
+            "format": "date"
+          },
+          "arrivalTime": {
+            "type": "string",
+            "description": "Local time, HH:mm"
+          },
+          "vendorId": {
+            "type": ["number", "null"],
+            "description": "Pass it on in `journey` of `train:book`"
+          },
+          "availableSeats": {
+            "type": ["number", "null"],
+            "description": "Number of seats left. null means plenty, not zero"
+          },
+          "availability": {
+            "type": "string",
+            "description": "The supplier's own text (e.g. '39' or 'Available')"
+          },
+          "journeyType": {
+            "type": "string",
+            "description": "Set by the supplier, can be ignored"
+          },
+          "exceedBookingTime": {
+            "type": "boolean",
+            "description": "true: too close to departure, a booking will be refused"
+          },
+          "fares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainFare"
+            }
+          }
+        },
+        "required": [
+          "agentCode",
+          "trainNo",
+          "trainName",
+          "trainSubClass",
+          "originStationCode",
+          "destinationStationCode",
+          "departureDate",
+          "departureTime",
+          "arrivalDate",
+          "arrivalTime",
+          "fares"
+        ]
+      },
+      "TrainJourneySelection": {
+        "type": "object",
+        "description": "The selected train, copied from a `TrainSchedule`",
+        "properties": {
+          "originStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "destinationStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "departureDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          },
+          "trainNo": {
+            "type": "string",
+            "description": "Train number"
+          },
+          "trainSubClass": {
+            "type": "string",
+            "description": "Subclass code"
+          },
+          "trainClass": {
+            "type": "string",
+            "description": "Class code, echoed in the booking"
+          },
+          "vendorId": {
+            "type": ["number", "null"],
+            "description": "`vendorId` of the schedule"
+          }
+        },
+        "required": ["originStationCode", "destinationStationCode", "departureDate", "trainNo", "trainSubClass"]
+      },
+      "TrainBooker": {
+        "type": "object",
+        "description": "Contact person of the booking",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "MR, MRS or MS",
+            "enum": ["MR", "MRS", "MS"]
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          }
+        },
+        "required": ["title", "fullName", "phoneNumber", "email"]
+      },
+      "TrainPax": {
+        "type": "object",
+        "description": "Passenger in `train:book`. 1 to 4 adults, not more infants than adults, and no identity number twice.",
+        "properties": {
+          "paxType": {
+            "type": "string",
+            "description": "ADT (adult) or INF (infant, younger than 3 on the departure date)",
+            "enum": ["ADT", "INF"]
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Name as on the identity document, 3 to 30 characters"
+          },
+          "identityType": {
+            "type": "string",
+            "description": "Type of identity document",
+            "enum": ["KTP", "PASSPORT"]
+          },
+          "identityNumber": {
+            "type": "string",
+            "description": "KTP: 16 digits. PASSPORT: 1 to 50 letters or digits"
+          },
+          "dob": {
+            "type": "string",
+            "description": "Date of birth, YYYY-MM-DD. Required for INF",
+            "format": "date"
+          }
+        },
+        "required": ["paxType", "fullName", "identityType", "identityNumber"]
+      },
+      "TrainSeat": {
+        "type": "object",
+        "description": "Assigned seat",
+        "properties": {
+          "wagonClass": {
+            "type": "string",
+            "description": "Wagon class, can differ from `trainClass` (e.g. 'PRE')"
+          },
+          "wagonNo": {
+            "type": "string",
+            "description": "Wagon number"
+          },
+          "seat": {
+            "type": "string",
+            "description": "Seat (e.g. '1B')"
+          },
+          "label": {
+            "type": "string",
+            "description": "Printable label (e.g. 'PRE-3 / 1B')"
+          }
+        },
+        "required": ["wagonClass", "wagonNo", "seat"]
+      },
+      "TrainBookedPax": {
+        "type": "object",
+        "description": "Passenger of a booking",
+        "properties": {
+          "paxType": {
+            "type": "string",
+            "enum": ["ADT", "INF"]
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name"
+          },
+          "identityNumber": {
+            "type": ["string", "null"],
+            "description": "Absent in `trainIssueResponse`"
+          },
+          "seat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TrainSeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["paxType", "fullName"]
+      },
+      "TrainBookedJourney": {
+        "type": "object",
+        "description": "The booked train",
+        "properties": {
+          "supplierCode": {
+            "$ref": "#/components/schemas/SupplierCode"
+          },
+          "trainNo": {
+            "type": "string",
+            "description": "Train number (e.g. '134B')"
+          },
+          "trainName": {
+            "type": "string",
+            "description": "Train name (e.g. 'PARAHYANGAN')"
+          },
+          "trainClass": {
+            "type": ["string", "null"],
+            "description": "Class code (e.g. 'EKS', 'BIS', 'EKO'). In a booking, null when it was not sent in `train:book`"
+          },
+          "trainSubClass": {
+            "type": "string",
+            "description": "Subclass code (e.g. 'CB')"
+          },
+          "originStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "destinationStationCode": {
+            "$ref": "#/components/schemas/TrainStationCode"
+          },
+          "departureDate": {
+            "type": "string",
+            "description": "Local date",
+            "format": "date"
+          },
+          "departureTime": {
+            "type": "string",
+            "description": "Local time, HH:mm"
+          },
+          "arrivalDate": {
+            "type": "string",
+            "description": "Local date",
+            "format": "date"
+          },
+          "arrivalTime": {
+            "type": "string",
+            "description": "Local time, HH:mm"
+          }
+        },
+        "required": [
+          "trainNo",
+          "trainName",
+          "trainSubClass",
+          "originStationCode",
+          "destinationStationCode",
+          "departureDate",
+          "departureTime",
+          "arrivalDate",
+          "arrivalTime"
+        ]
+      },
+      "TrainPrice": {
+        "type": "object",
+        "description": "Price of the whole booking. The selling price is fixed by the first response that carries a price and does not change afterwards.",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/CurrencyCode"
+          },
+          "basicFare": {
+            "type": "number",
+            "description": "NET fare of all passengers"
+          },
+          "additionalFee": {
+            "type": "number",
+            "description": "KAI service fee"
+          },
+          "totalPrice": {
+            "type": "number",
+            "description": "NET total at the supplier now: `basicFare` + `additionalFee`"
+          },
+          "netPrice": {
+            "type": "number",
+            "description": "NET total the selling price was made from"
+          },
+          "agentServiceFee": {
+            "type": "number",
+            "description": "Agent markup amount, from `markupPercent`"
+          },
+          "agentServiceFeePPN": {
+            "type": "number",
+            "description": "Always 0 for trains"
+          },
+          "agentIssuedFee": {
+            "type": "number",
+            "description": "Same amount as `agentServiceFee`"
+          },
+          "agentSellingFare": {
+            "type": "number",
+            "description": "NET amount plus `agentServiceFee`"
+          },
+          "platformFee": {
+            "type": "number",
+            "description": "Platform fee rate as a fraction (e.g. 0.01 = 1%), from the token profileTrain"
+          },
+          "platformFeeAmount": {
+            "type": "number",
+            "description": "Platform fee amount"
+          },
+          "discountCBD": {
+            "type": "number",
+            "description": "CBD discount rate as a fraction, from the token profileTrain"
+          },
+          "discountCBDAmount": {
+            "type": "number",
+            "description": "CBD discount amount (informational, not subtracted from `TOPSellingFare`)"
+          },
+          "TOPSellingFare": {
+            "type": "number",
+            "description": "Selling price: `agentSellingFare` plus `platformFeeAmount`"
+          }
+        },
+        "required": ["currency", "totalPrice", "netPrice", "TOPSellingFare"]
+      },
+      "TrainOrderStatus": {
+        "type": "string",
+        "description": "Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string."
+      },
+      "TrainIssueStatus": {
+        "type": "object",
+        "description": "Last issue of a booking. When it disagrees with `orderStatus`, `issue.status` wins, with one exception: when `issue` is null or 'rejected' but `orderStatus` is 'issued' or 'booked', a ticket may exist. Do not refund then, contact support.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "'pending': outcome not known yet, read again later. 'issued': ticket issued. 'refunding': certainly not issued, the deposit is still being credited. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, becomes 'issued' or 'rejected' later.",
+            "enum": ["pending", "issued", "refunding", "rejected", "manual"]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Deposit amount of this issue (`price.TOPSellingFare` of the booking). Absent when the account is not debited"
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "Why it was not issued ('rejected' and 'refunding')"
+          },
+          "message": {
+            "type": "string",
+            "description": "Text of `errorCode`"
+          }
+        },
+        "required": ["status"]
+      },
+      "TrainBooking": {
+        "type": "object",
+        "description": "Train booking (used for book, fetch:booking, seat:change, cancel, and an issued `train:issue`)",
+        "properties": {
+          "bookingID": {
+            "type": "string",
+            "description": "Unique booking identifier"
+          },
+          "clientReference": {
+            "type": "string",
+            "description": "Client reference sent in `train:book`"
+          },
+          "agentCode": {
+            "$ref": "#/components/schemas/AgentCode"
+          },
+          "supplierCode": {
+            "$ref": "#/components/schemas/SupplierCode"
+          },
+          "orderId": {
+            "type": "string",
+            "description": "Order identifier at the supplier"
+          },
+          "orderStatus": {
+            "$ref": "#/components/schemas/TrainOrderStatus"
+          },
+          "holdUntil": {
+            "type": "string",
+            "description": "Latest end of the hold, with UTC offset. KAI can release the seats earlier: `train:issue` then answers `SUPPLIER_REJECTED` although `orderStatus` is still 'hold'",
+            "format": "date-time"
+          },
+          "bookingCode": {
+            "type": "string",
+            "description": "Booking code of the supplier"
+          },
+          "kaiBookingCode": {
+            "type": ["string", "null"],
+            "description": "KAI booking code: the one to print on the ticket"
+          },
+          "journey": {
+            "$ref": "#/components/schemas/TrainBookedJourney"
+          },
+          "paxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainBookedPax"
+            }
+          },
+          "price": {
+            "$ref": "#/components/schemas/TrainPrice"
+          },
+          "priceChanged": {
+            "type": "boolean",
+            "description": "`price.totalPrice` is no longer `price.netPrice`. Such a booking cannot be issued"
+          },
+          "issue": {
+            "description": "Only in `trainDetailResponse`. null: no issue has reached the server",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TrainIssueStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["bookingID", "clientReference", "agentCode", "orderId", "orderStatus", "price", "priceChanged"]
+      },
+      "TrainIssueUnknown": {
+        "type": "object",
+        "description": "The outcome of the issue is not known yet: the ticket may have been issued",
+        "properties": {
+          "bookingID": {
+            "type": "string",
+            "description": "Unique booking identifier"
+          },
+          "orderStatus": {
+            "type": "string",
+            "description": "Always 'booked'",
+            "enum": ["booked"]
+          },
+          "issueOutcome": {
+            "type": "string",
+            "description": "Always 'unknown'",
+            "enum": ["unknown"]
+          }
+        },
+        "required": ["orderStatus", "issueOutcome"]
+      },
+      "TrainSeatSelection": {
+        "type": "object",
+        "description": "Requested seat",
+        "properties": {
+          "wagonClass": {
+            "type": "string",
+            "description": "Wagon class from `train:seatmap`"
+          },
+          "wagonNo": {
+            "type": "string",
+            "description": "Wagon number from `train:seatmap`"
+          },
+          "seat": {
+            "type": "string",
+            "description": "`seatNumber` from `train:seatmap` (e.g. '1C')"
+          }
+        },
+        "required": ["wagonClass", "wagonNo", "seat"]
+      },
+      "TrainSeatCell": {
+        "type": "object",
+        "description": "Seat in a wagon",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "Row position in the wagon"
+          },
+          "col": {
+            "type": "number",
+            "description": "Column position in the wagon; a gap is the aisle"
+          },
+          "seatRow": {
+            "type": "string",
+            "description": "Printed row"
+          },
+          "seatCol": {
+            "type": "string",
+            "description": "Printed column letter"
+          },
+          "seatNumber": {
+            "type": "string",
+            "description": "Seat number (e.g. '1C')"
+          },
+          "subclass": {
+            "type": "string",
+            "description": "Subclass code"
+          },
+          "occupied": {
+            "type": "boolean",
+            "description": "true: taken"
+          }
+        },
+        "required": ["row", "col", "seatNumber", "occupied"]
+      },
+      "TrainWagon": {
+        "type": "object",
+        "description": "Wagon with its seats",
+        "properties": {
+          "wagonClass": {
+            "type": "string",
+            "description": "Wagon class"
+          },
+          "wagonNo": {
+            "type": "string",
+            "description": "Wagon number"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainSeatCell"
+            }
+          }
+        },
+        "required": ["wagonClass", "wagonNo", "seats"]
+      },
+      "TrainSeatmap": {
+        "type": "object",
+        "description": "Seat map of a booked train",
+        "properties": {
+          "bookingID": {
+            "type": "string",
+            "description": "Unique booking identifier"
+          },
+          "wagons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainWagon"
+            }
+          }
+        },
+        "required": ["bookingID", "wagons"]
+      },
+      "TrainError": {
+        "type": "object",
+        "description": "Details of a failed train request",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "Error code, an open list: handle the codes you know and rely on `outcome` for the rest"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human readable text"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "Only for methods that change something. 'rejected': it certainly did not happen. 'unknown': it may have happened, read the booking before anything else",
+            "enum": ["rejected", "unknown"]
+          },
+          "bookingID": {
+            "type": "string",
+            "description": "The booking concerned, when there is one"
+          },
+          "httpStatus": {
+            "type": "integer",
+            "description": "HTTP status of the supplier, when it answered"
+          },
+          "info": {
+            "type": "object",
+            "description": "Extra details, when there are any",
+            "properties": {
+              "field": {
+                "type": "string",
+                "description": "The parameter that was refused"
+              },
+              "orderStatus": {
+                "$ref": "#/components/schemas/TrainOrderStatus"
+              },
+              "bookingCode": {
+                "type": "string",
+                "description": "Booking code of the supplier"
+              },
+              "cancellations": {
+                "type": "array",
+                "description": "Result per booking code",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "ref": {
+                "type": "string",
+                "description": "Reference to quote to our support"
+              }
+            }
+          }
+        },
+        "required": ["errorCode", "message"]
       }
     }
   }

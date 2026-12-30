@@ -1,0 +1,23 @@
+meta {
+  name: train_seatmap
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{JSONRPC_URL}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "train:seatmap",
+    "params": {
+      "bookingID": "GNCTYCFPDM4FR2T2T7DT"
+    },
+    "token": "{{TOKEN}}",
+    "id": "REQ_{{current_counter}}"
+  }
+}
