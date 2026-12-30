@@ -1,0 +1,59 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:book",
+    "params": {
+      "agentCode": "TBIZ",
+      "clientReference": "TRIP-2027-0310-006",
+      "journey": {
+        "originStationCode": "GMR",
+        "destinationStationCode": "BD",
+        "departureDate": "2027-03-10",
+        "trainNo": "134B",
+        "trainSubClass": "CB",
+        "trainClass": "EKO",
+        "vendorId": 2
+      },
+      "booker": {
+        "title": "MR",
+        "fullName": "BUDI SANTOSO",
+        "phoneNumber": "081200000001",
+        "email": "budi@example.com"
+      },
+      "paxes": [
+        {
+          "paxType": "ADT",
+          "fullName": "BUDI SANTOSO",
+          "identityType": "KTP",
+          "identityNumber": "3171000000000001"
+        }
+      ]
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000013"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000013",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595746718,
+          "response": 1798595746730,
+          "process": 12,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["This API client is not approved for train"]
+      },
+      "trainError": {
+        "errorCode": "TRAIN_CLIENT_NOT_APPROVED",
+        "message": "This API client is not approved for train",
+        "outcome": "rejected",
+        "bookingID": "GNP4VH8XK2MZQ7RWT3NB",
+        "httpStatus": 403,
+        "info": {}
+      }
+    }
+  }
+}

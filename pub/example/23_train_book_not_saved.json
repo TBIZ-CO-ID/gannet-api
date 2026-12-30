@@ -1,0 +1,57 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:book",
+    "params": {
+      "agentCode": "TBIZ",
+      "clientReference": "TRIP-2027-0310-005",
+      "journey": {
+        "originStationCode": "GMR",
+        "destinationStationCode": "BD",
+        "departureDate": "2027-03-10",
+        "trainNo": "134B",
+        "trainSubClass": "CB",
+        "trainClass": "EKO",
+        "vendorId": 2
+      },
+      "booker": {
+        "title": "MR",
+        "fullName": "BUDI SANTOSO",
+        "phoneNumber": "081200000001",
+        "email": "budi@example.com"
+      },
+      "paxes": [
+        {
+          "paxType": "ADT",
+          "fullName": "BUDI SANTOSO",
+          "identityType": "KTP",
+          "identityNumber": "3171000000000001"
+        }
+      ]
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000012"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000012",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595686604,
+          "response": 1798595686635,
+          "process": 31,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["TRAIN-BOOKING-NOT-SAVED"]
+      },
+      "trainError": {
+        "errorCode": "TRAIN-BOOKING-NOT-SAVED",
+        "message": "The booking could not be saved, read it with train:fetch:booking",
+        "outcome": "unknown",
+        "bookingID": "GN7RT2KQ9WXM4HBP6ZDC"
+      }
+    }
+  }
+}

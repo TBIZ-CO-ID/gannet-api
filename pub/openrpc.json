@@ -799,7 +799,7 @@
     {
       "name": "train:book",
       "summary": "Hold seats on a train",
-      "description": "Creates an unpaid hold until `holdUntil`. When the outcome is `unknown`, or the connection was lost, read it back with `train:fetch:booking` and the same `clientReference` before booking again.",
+      "description": "Creates an unpaid hold until `holdUntil`. When the outcome is `unknown`, or the connection was lost, read it back with `train:fetch:booking` and the same `clientReference` before booking again. `TRAIN-BOOKING-NOT-SAVED` (outcome `unknown`, with `bookingID`) means that the price of the booking could not be stored, so none is quoted: the hold may exist, and the price to charge is the one that `train:fetch:booking` returns.",
       "tags": [
         {
           "name": "train"
@@ -873,7 +873,7 @@
     {
       "name": "train:fetch:booking",
       "summary": "Get booking details",
-      "description": "Returns the current state of a booking, with the outcome of its last issue in `issue`. This is also how a lost response of any other train method is recovered.",
+      "description": "Returns the current state of a booking, with the outcome of its last issue in `issue`. This is also how a lost response of any other train method is recovered. While `issue.status` is 'pending' or 'manual', `orderStatus` does not tell whether a ticket was issued.",
       "tags": [
         {
           "name": "train"
@@ -1022,7 +1022,7 @@
     {
       "name": "train:cancel",
       "summary": "Cancel a hold",
-      "description": "Cancels an unpaid hold. An issued ticket cannot be cancelled with this method.",
+      "description": "Cancels an unpaid hold. An issued ticket cannot be cancelled with this method. While the last issue of the booking is 'pending' or 'manual' (`issue.status` in `train:fetch:booking`) the request is refused and nothing is cancelled: `TRAIN-ISSUE-IN-PROGRESS` or `TRAIN-ISSUE-MANUAL`, with outcome 'rejected'. Such a hold has to stay, because the ticket can still appear on it.",
       "tags": [
         {
           "name": "train"
@@ -1068,7 +1068,7 @@
     {
       "name": "train:issue",
       "summary": "Issue the ticket",
-      "description": "Issues a held booking. `result.status` \"OK\" alone does NOT mean issued: check `trainIssueResponse.orderStatus`. There are three results. (1) Issued: OK and `orderStatus` 'issued'. (2) Not known yet: OK, `orderStatus` 'booked', `issueOutcome` 'unknown', and the reason in `trainError`; do not refund your customer, read `train:fetch:booking` until `issue.status` is no longer 'pending'. (3) Certainly not issued: ERROR and `trainError.outcome` 'rejected'. Repeating the request is safe: it never gives two tickets or two debits, but after 'rejected' it is a new attempt that can issue the ticket. Call `train:cancel` before you refund your customer.",
+      "description": "Issues a held booking. `result.status` \"OK\" alone does NOT mean issued: check `trainIssueResponse.orderStatus`. There are three results. (1) Issued: OK and `orderStatus` 'issued'. (2) Not known yet: OK, `orderStatus` 'booked', `issueOutcome` 'unknown', and the reason in `trainError` with outcome 'unknown'; do not refund your customer and do not cancel, read `train:fetch:booking` until `issue.status` is 'issued' or 'rejected'. An error of the supplier that does not prove that no ticket was issued is answered like this too, and the deposit stays debited until the outcome is known. (3) Certainly not issued: ERROR and `trainError.outcome` 'rejected'. An issue that is not known yet is never settled by cancelling the hold: the server keeps reading the order for about 6 hours ('pending'), and what it cannot settle is decided by our staff ('manual'), without a time limit. Until then `orderStatus` 'hold', 'canceled' or 'expired' does not prove that no ticket was issued. Repeating the request is safe: it never gives two tickets or two debits. While the last issue is 'pending' or 'manual' nothing is sent and the answer is (2) again; after 'rejected' it is a new attempt that can issue the ticket. Call `train:cancel` before you refund your customer.",
       "tags": [
         {
           "name": "train"
@@ -3591,15 +3591,15 @@
       },
       "TrainOrderStatus": {
         "type": "string",
-        "description": "Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string."
+        "description": "Order status at the supplier. Known values: 'hold', 'booked' (being issued, outcome not known yet), 'issued', 'canceled', 'expired', 'failed'. Treat it as an open string. After an issue whose outcome is not known, 'hold', 'canceled' and 'expired' do not prove that no ticket was issued: go by `issue.status`."
       },
       "TrainIssueStatus": {
         "type": "object",
-        "description": "Last issue of a booking. When it disagrees with `orderStatus`, `issue.status` wins, with one exception: when `issue` is null or 'rejected' but `orderStatus` is 'issued' or 'booked', a ticket may exist. Do not refund then, contact support.",
+        "description": "Last issue of a booking. When it disagrees with `orderStatus`, `issue.status` wins: with 'pending' or 'manual', an `orderStatus` of 'hold', 'canceled' or 'expired' does not prove that no ticket was issued. There is one exception: when `issue` is null or 'rejected' but `orderStatus` is 'issued' or 'booked', a ticket may exist. Do not refund then, contact support.",
         "properties": {
           "status": {
             "type": "string",
-            "description": "'pending': outcome not known yet, read again later. 'issued': ticket issued. 'refunding': certainly not issued, the deposit is still being credited. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, becomes 'issued' or 'rejected' later.",
+            "description": "'pending': outcome not known yet, read again later; becomes 'issued', 'rejected' (through 'refunding') or, after about 6 hours at most, 'manual'. 'issued': ticket issued. 'refunding': certainly not issued, the deposit is still being credited; becomes 'rejected' or 'manual'. 'rejected': certainly not issued and nothing is owed. 'manual': being checked by our staff, without a time limit; the deposit is not credited before that, and it becomes 'issued' or 'rejected' later. While it is 'pending' or 'manual', `train:cancel` is refused.",
             "enum": ["pending", "issued", "refunding", "rejected", "manual"]
           },
           "amount": {
@@ -3804,7 +3804,7 @@
         "properties": {
           "errorCode": {
             "type": "string",
-            "description": "Error code, an open list: handle the codes you know and rely on `outcome` for the rest"
+            "description": "Error code, an open list: handle the codes you know and rely on `outcome` for the rest. `TRAIN-NOT-ENABLED`: trains are not enabled for this account. `TRAIN_CLIENT_NOT_APPROVED`: the account is not approved for trains yet; searching, booking, the seat map, seat changes and issuing are refused and did nothing, reading and cancelling an existing booking still work. `TRAIN_APPROVAL_UNAVAILABLE`: that approval could not be checked just now, try again later"
           },
           "message": {
             "type": "string",
@@ -3812,7 +3812,7 @@
           },
           "outcome": {
             "type": "string",
-            "description": "Only for methods that change something. 'rejected': it certainly did not happen. 'unknown': it may have happened, read the booking before anything else",
+            "description": "Only for methods that change something. 'rejected': it certainly did not happen. 'unknown': it may have happened, read the booking before anything else. The same `errorCode` can come with either value, depending on the method",
             "enum": ["rejected", "unknown"]
           },
           "bookingID": {
@@ -3825,7 +3825,7 @@
           },
           "info": {
             "type": "object",
-            "description": "Extra details, when there are any",
+            "description": "Extra details, when there are any. Can be empty",
             "properties": {
               "field": {
                 "type": "string",
