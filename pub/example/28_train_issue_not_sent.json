@@ -1,0 +1,33 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:issue",
+    "params": {
+      "bookingID": "GNB5XK9DM2TW7HPR4CLE"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000019"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000019",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595702377,
+          "response": 1798595703189,
+          "process": 812,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["Not issued: the ticket was not asked for, read issue.status with train:fetch:booking before issuing again"]
+      },
+      "trainError": {
+        "errorCode": "TRAIN-ISSUE-NOT-SENT",
+        "message": "Not issued: the ticket was not asked for, read issue.status with train:fetch:booking before issuing again",
+        "outcome": "rejected",
+        "bookingID": "GNB5XK9DM2TW7HPR4CLE"
+      }
+    }
+  }
+}
