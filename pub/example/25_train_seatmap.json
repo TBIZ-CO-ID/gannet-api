@@ -1,0 +1,73 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:seatmap",
+    "params": {
+      "bookingID": "GNCTYCFPDM4FR2T2T7DT"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000005"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000005",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566392,
+          "response": 1798595566406,
+          "process": 14,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainSeatmapResponse": {
+        "bookingID": "GNCTYCFPDM4FR2T2T7DT",
+        "wagons": [
+          {
+            "wagonClass": "PRE",
+            "wagonNo": "3",
+            "seats": [
+              {
+                "row": 1,
+                "col": 1,
+                "seatRow": "1",
+                "seatCol": "A",
+                "seatNumber": "1A",
+                "subclass": "CB",
+                "occupied": true
+              },
+              {
+                "row": 1,
+                "col": 2,
+                "seatRow": "1",
+                "seatCol": "B",
+                "seatNumber": "1B",
+                "subclass": "CB",
+                "occupied": true
+              },
+              {
+                "row": 1,
+                "col": 4,
+                "seatRow": "1",
+                "seatCol": "C",
+                "seatNumber": "1C",
+                "subclass": "CB",
+                "occupied": false
+              },
+              {
+                "row": 1,
+                "col": 5,
+                "seatRow": "1",
+                "seatCol": "D",
+                "seatNumber": "1D",
+                "subclass": "CB",
+                "occupied": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

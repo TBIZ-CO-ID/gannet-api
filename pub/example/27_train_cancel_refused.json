@@ -1,0 +1,33 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:cancel",
+    "params": {
+      "bookingID": "GNLDMX5JU83UH8SXE8BN"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000014"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000014",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595626540,
+          "response": 1798595626549,
+          "process": 9,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["Not cancelled: this booking is being issued, read it with train:fetch:booking"]
+      },
+      "trainError": {
+        "errorCode": "TRAIN-ISSUE-IN-PROGRESS",
+        "message": "Not cancelled: this booking is being issued, read it with train:fetch:booking",
+        "outcome": "rejected",
+        "bookingID": "GNLDMX5JU83UH8SXE8BN"
+      }
+    }
+  }
+}

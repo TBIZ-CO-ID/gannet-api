@@ -1,0 +1,28 @@
+meta {
+  name: train_schedule_list
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{JSONRPC_URL}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "train:schedule:list",
+    "params": {
+      "agentCode": "TBIZ",
+      "originStationCode": "GMR",
+      "destinationStationCode": "BD",
+      "departureDate": "2027-03-10",
+      "numberOfAdults": 1,
+      "numberOfInfants": 0
+    },
+    "token": "{{TOKEN}}",
+    "id": "REQ_{{current_counter}}"
+  }
+}

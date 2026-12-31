@@ -1,0 +1,33 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:cancel",
+    "params": {
+      "bookingID": "GNCTYCFPDM4FR2T2T7DT"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000023"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000023",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798596204118,
+          "response": 1798596204127,
+          "process": 9,
+          "unit": "Milisecond"
+        },
+        "status": "ERROR",
+        "errors": ["Not cancelled: this booking was issued, and an issued ticket is not cancelled here"]
+      },
+      "trainError": {
+        "errorCode": "TRAIN-ALREADY-ISSUED",
+        "message": "Not cancelled: this booking was issued, and an issued ticket is not cancelled here",
+        "outcome": "rejected",
+        "bookingID": "GNCTYCFPDM4FR2T2T7DT"
+      }
+    }
+  }
+}

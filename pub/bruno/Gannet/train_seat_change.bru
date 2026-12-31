@@ -1,0 +1,30 @@
+meta {
+  name: train_seat_change
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{JSONRPC_URL}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "train:seat:change",
+    "params": {
+      "bookingID": "GNCTYCFPDM4FR2T2T7DT",
+      "seats": [
+        {
+          "wagonClass": "PRE",
+          "wagonNo": "3",
+          "seat": "1C"
+        }
+      ]
+    },
+    "token": "{{TOKEN}}",
+    "id": "REQ_{{current_counter}}"
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:schedule:list",
+    "params": {
+      "agentCode": "TBIZ",
+      "originStationCode": "GMR",
+      "destinationStationCode": "BD",
+      "departureDate": "2027-03-10",
+      "numberOfAdults": 1,
+      "numberOfInfants": 0
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000002"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000002",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566238,
+          "response": 1798595566246,
+          "process": 8,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainSchedules": [
+        {
+          "agentCode": "TBIZ",
+          "supplierCode": "SQV",
+          "trainNo": "134B",
+          "trainName": "PARAHYANGAN",
+          "trainClass": "EKO",
+          "trainSubClass": "CB",
+          "originStationCode": "GMR",
+          "destinationStationCode": "BD",
+          "departureDate": "2027-03-10",
+          "departureTime": "18:25",
+          "arrivalDate": "2027-03-10",
+          "arrivalTime": "21:20",
+          "vendorId": 2,
+          "availableSeats": 39,
+          "availability": "39",
+          "journeyType": "DEPARTURE",
+          "exceedBookingTime": false,
+          "fares": [
+            {
+              "paxType": "ADT",
+              "amount": 125000,
+              "agentServiceFee": 6250,
+              "agentServiceFeePPN": 0,
+              "agentIssuedFee": 6250,
+              "agentSellingFare": 131250,
+              "platformFee": 0.01,
+              "platformFeeAmount": 1250,
+              "discountCBD": 0.0,
+              "discountCBDAmount": 0,
+              "TOPSellingFare": 132500
+            },
+            {
+              "paxType": "INF",
+              "amount": 0,
+              "agentServiceFee": 0,
+              "agentServiceFeePPN": 0,
+              "agentIssuedFee": 0,
+              "agentSellingFare": 0,
+              "platformFee": 0.01,
+              "platformFeeAmount": 0,
+              "discountCBD": 0.0,
+              "discountCBDAmount": 0,
+              "TOPSellingFare": 0
+            }
+          ]
+        },
+        {
+          "agentCode": "TBIZ",
+          "supplierCode": "SQV",
+          "trainNo": "134B",
+          "trainName": "PARAHYANGAN",
+          "trainClass": "EKS",
+          "trainSubClass": "AB",
+          "originStationCode": "GMR",
+          "destinationStationCode": "BD",
+          "departureDate": "2027-03-10",
+          "departureTime": "18:25",
+          "arrivalDate": "2027-03-10",
+          "arrivalTime": "21:20",
+          "vendorId": 2,
+          "availableSeats": null,
+          "availability": "Available",
+          "journeyType": "DEPARTURE",
+          "exceedBookingTime": false,
+          "fares": [
+            {
+              "paxType": "ADT",
+              "amount": 175000,
+              "agentServiceFee": 8750,
+              "agentServiceFeePPN": 0,
+              "agentIssuedFee": 8750,
+              "agentSellingFare": 183750,
+              "platformFee": 0.01,
+              "platformFeeAmount": 1750,
+              "discountCBD": 0.0,
+              "discountCBDAmount": 0,
+              "TOPSellingFare": 185500
+            },
+            {
+              "paxType": "INF",
+              "amount": 0,
+              "agentServiceFee": 0,
+              "agentServiceFeePPN": 0,
+              "agentIssuedFee": 0,
+              "agentSellingFare": 0,
+              "platformFee": 0.01,
+              "platformFeeAmount": 0,
+              "discountCBD": 0.0,
+              "discountCBDAmount": 0,
+              "TOPSellingFare": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

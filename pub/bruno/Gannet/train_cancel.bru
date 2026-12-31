@@ -1,0 +1,23 @@
+meta {
+  name: train_cancel
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{JSONRPC_URL}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "train:cancel",
+    "params": {
+      "bookingID": "GN44SMQUYQ5DHC5S76NN"
+    },
+    "token": "{{TOKEN}}",
+    "id": "REQ_{{current_counter}}"
+  }
+}

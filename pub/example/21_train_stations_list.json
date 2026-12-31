@@ -1,0 +1,43 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:stations:list",
+    "params": {
+      "agentCode": "TBIZ"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000001"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000001",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595566131,
+          "response": 1798595566237,
+          "process": 106,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainStations": [
+        {
+          "stationCode": "GMR",
+          "stationName": "GAMBIR",
+          "cityName": "JAKARTA"
+        },
+        {
+          "stationCode": "BD",
+          "stationName": "BANDUNG",
+          "cityName": "BANDUNG"
+        },
+        {
+          "stationCode": "TGD",
+          "stationName": "TANJUNG GADING",
+          "cityName": null
+        }
+      ]
+    }
+  }
+}

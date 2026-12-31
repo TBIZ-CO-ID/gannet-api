@@ -1,0 +1,84 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:fetch:booking",
+    "params": {
+      "bookingID": "GNCTYCFPDM4FR2T2T7DT"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000021"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000021",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798596172305,
+          "response": 1798596172717,
+          "process": 412,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainDetailResponse": {
+        "bookingID": "GNCTYCFPDM4FR2T2T7DT",
+        "clientReference": "TRIP-2027-0310-001",
+        "agentCode": "TBIZ",
+        "supplierCode": "SQV",
+        "orderId": "BOS-2026-K7Q3ZP",
+        "orderStatus": "issued",
+        "holdUntil": "2026-12-30T09:22:46+07:00",
+        "bookingCode": "EXAMPLE7KQ",
+        "kaiBookingCode": "EXMPL1A",
+        "journey": {
+          "supplierCode": "SQV",
+          "trainNo": "134B",
+          "trainName": "PARAHYANGAN",
+          "trainClass": "EKO",
+          "trainSubClass": "CB",
+          "originStationCode": "GMR",
+          "destinationStationCode": "BD",
+          "departureDate": "2027-03-10",
+          "departureTime": "18:25",
+          "arrivalDate": "2027-03-10",
+          "arrivalTime": "21:20"
+        },
+        "paxes": [
+          {
+            "paxType": "ADT",
+            "fullName": "BUDI SANTOSO",
+            "seat": {
+              "wagonClass": "PRE",
+              "wagonNo": "3",
+              "seat": "1C",
+              "label": "PRE-3 / 1C"
+            }
+          }
+        ],
+        "price": {
+          "currency": "IDR",
+          "basicFare": 125000,
+          "additionalFee": 7500,
+          "totalPrice": 132500,
+          "netPrice": 132500,
+          "agentServiceFee": 6625,
+          "agentServiceFeePPN": 0,
+          "agentIssuedFee": 6625,
+          "agentSellingFare": 139125,
+          "platformFee": 0.01,
+          "platformFeeAmount": 1325,
+          "discountCBD": 0.0,
+          "discountCBDAmount": 0,
+          "TOPSellingFare": 140450
+        },
+        "priceChanged": false,
+        "issue": {
+          "status": "issued",
+          "amount": 140450
+        },
+        "answeredFrom": "record"
+      }
+    }
+  }
+}

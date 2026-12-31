@@ -1,0 +1,86 @@
+{
+  "REQUEST": {
+    "jsonrpc": "2.0",
+    "method": "train:fetch:booking",
+    "params": {
+      "bookingID": "GNB5XK9DM2TW7HPR4CLE"
+    },
+    "token": "{{TOKEN}}",
+    "id": "TR_1798600000020"
+  },
+  "RESPONSE": {
+    "jsonrpc": "2.0",
+    "id": "TR_1798600000020",
+    "response": {
+      "result": {
+        "time": {
+          "request": 1798595920466,
+          "response": 1798595920911,
+          "process": 445,
+          "unit": "Milisecond"
+        },
+        "status": "OK"
+      },
+      "trainDetailResponse": {
+        "bookingID": "GNB5XK9DM2TW7HPR4CLE",
+        "clientReference": "TRIP-2027-0310-007",
+        "agentCode": "TBIZ",
+        "supplierCode": "SQV",
+        "orderId": "BOS-2026-R9W2HC",
+        "orderStatus": "hold",
+        "holdUntil": "2026-12-30T09:22:46+07:00",
+        "bookingCode": "EXAMPLE4RW",
+        "kaiBookingCode": "EXMPL3C",
+        "journey": {
+          "supplierCode": "SQV",
+          "trainNo": "134B",
+          "trainName": "PARAHYANGAN",
+          "trainClass": "EKO",
+          "trainSubClass": "CB",
+          "originStationCode": "GMR",
+          "destinationStationCode": "BD",
+          "departureDate": "2027-03-10",
+          "departureTime": "18:25",
+          "arrivalDate": "2027-03-10",
+          "arrivalTime": "21:20"
+        },
+        "paxes": [
+          {
+            "paxType": "ADT",
+            "fullName": "BUDI SANTOSO",
+            "identityNumber": "3171000000000001",
+            "seat": {
+              "wagonClass": "PRE",
+              "wagonNo": "3",
+              "seat": "1C",
+              "label": "PRE-3 / 1C"
+            }
+          }
+        ],
+        "price": {
+          "currency": "IDR",
+          "basicFare": 125000,
+          "additionalFee": 7500,
+          "totalPrice": 132500,
+          "netPrice": 132500,
+          "agentServiceFee": 6625,
+          "agentServiceFeePPN": 0,
+          "agentIssuedFee": 6625,
+          "agentSellingFare": 139125,
+          "platformFee": 0.01,
+          "platformFeeAmount": 1325,
+          "discountCBD": 0.0,
+          "discountCBDAmount": 0,
+          "TOPSellingFare": 140450
+        },
+        "priceChanged": false,
+        "issue": {
+          "status": "rejected",
+          "amount": 140450,
+          "errorCode": "TRAIN-NOT-ISSUED",
+          "message": "The ticket was not issued"
+        }
+      }
+    }
+  }
+}
